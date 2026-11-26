@@ -9,11 +9,11 @@ plugins {
 }
 
 android {
-  namespace = "com.devekene.slither"
+  namespace = "com.devekene.neonsnake"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.devekene.slither"
+    applicationId = "com.devekene.neonsnake"
     minSdk = 24
     targetSdk = 36
     versionCode = 1
