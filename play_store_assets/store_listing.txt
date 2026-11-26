@@ -1,0 +1,28 @@
+APP TITLE (max 30 chars):
+Slither
+
+SHORT DESCRIPTION (76 / 80 chars max):
+Retro arcade snake with custom skins, haptic controls, and encrypted ranks.
+
+FULL / LONG DESCRIPTION:
+Slither brings classic arcade snake action to modern Android devices with crisp retro-inspired visuals, smooth 60fps interpolated movement, and responsive tactile controls.
+
+KEY FEATURES
+
+Four Distinct Game Modes
+• Classic: Traditional arena walls with progressively rising speed and golden bonus pellets.
+• Blitz Rush: Fast-paced arcade runs featuring combo streak multipliers for rapid pickups.
+• Cyber Maze: Navigate symmetrical arena barriers for tactical high-score runs.
+• Practice Mode: Wrap-around boundaries, adjustable pace (Chill, Steady, Turbo), and an optional no-self-crash setting to sharpen your skills.
+
+Custom Snake Skins
+Unlock and equip distinctive snake styles—including Emerald Viper, Cyber Pulse, Amber Crest, Crimson Fang, Solar Gold, and Prism Byte—and preview every skin in motion before entering the arena.
+
+Responsive Controls & Haptic Feedback
+Steer effortlessly with full-board swipe gestures, a tactile on-screen D-pad, or Hybrid mode. Buffered directional input keeps quick corners crisp while preventing accidental reversals, paired with distinct vibration pulses for turns, pickups, bonus orbs, and collisions.
+
+Local Hall of Fame & Encrypted Vault
+Climb the local competitive leaderboard across Classic, Blitz Rush, and Cyber Maze. Your player alias and scores are stored strictly on-device and protected with AES-256-GCM encryption via Android Keystore, with zero network permissions required.
+
+Built for Portrait, Landscape & Accessibility
+Play comfortably in portrait or landscape on phones and tablets. Includes a High-Contrast visual mode, enlarged 64dp D-pad controls, colorblind-friendly geometric pellet shapes, reduced-motion mode, and optional 8-bit synth sound cues.

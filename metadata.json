@@ -1,0 +1,6 @@
+{
+  "name": "Slither",
+  "description": "Retro arcade snake game with encrypted local leaderboards, custom skins, haptic feedback, and accessibility modes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

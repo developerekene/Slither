@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name">Slither</string>
+    <string name="cd_arcade_hero">Retro CRT arcade snake cabinet banner</string>
+    <string name="cd_pause_game">Pause game</string>
+    <string name="cd_resume_game">Resume game</string>
+    <string name="cd_dpad_up">Move up</string>
+    <string name="cd_dpad_down">Move down</string>
+    <string name="cd_dpad_left">Move left</string>
+    <string name="cd_dpad_right">Move right</string>
+    <string name="cd_navigate_back">Navigate back</string>
+</resources>
