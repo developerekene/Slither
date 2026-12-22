@@ -8,4 +8,9 @@
     <string name="cd_dpad_left">Move left</string>
     <string name="cd_dpad_right">Move right</string>
     <string name="cd_navigate_back">Navigate back</string>
+    <string name="ad_badge_label">AD</string>
+    <string name="ad_section_header">ADVERTISEMENT</string>
+    <string name="ad_sponsored_label">Sponsored</string>
+    <string name="ad_break_notice">Showing an advertisement before your next round…</string>
+    <string name="cd_native_ad_icon">Sponsored app icon</string>
 </resources>

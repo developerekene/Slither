@@ -49,6 +49,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.devekene.neonsnake.R
+import com.devekene.neonsnake.ads.NativeAdvancedAdCard
 import com.devekene.neonsnake.domain.model.GameMode
 import com.devekene.neonsnake.domain.model.PlayerSettings
 import com.devekene.neonsnake.domain.model.SnakeSkins
@@ -112,6 +113,9 @@ fun HomeScreen(
                             onClick = { onLaunchMode(mode) }
                         )
                     }
+                    item {
+                        NativeAdvancedAdCard()
+                    }
                 }
             }
         } else {
@@ -146,6 +150,9 @@ fun HomeScreen(
                         mode = mode,
                         onClick = { onLaunchMode(mode) }
                     )
+                }
+                item {
+                    NativeAdvancedAdCard()
                 }
             }
         }

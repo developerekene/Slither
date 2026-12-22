@@ -1,17 +1,27 @@
 package com.devekene.neonsnake
 
+import android.app.Activity
 import android.graphics.Color as AndroidColor
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Home
@@ -32,11 +42,22 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -50,7 +71,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.devekene.neonsnake.ads.BannerAdBar
 import com.devekene.neonsnake.domain.model.GameMode
+import com.devekene.neonsnake.domain.model.GameStatus
 import com.devekene.neonsnake.ui.SlitherViewModel
 import com.devekene.neonsnake.ui.screens.GameArenaScreen
 import com.devekene.neonsnake.ui.screens.HomeScreen
@@ -152,6 +175,10 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun SlitherAppShell(viewModel: SlitherViewModel) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val interstitialAdManager = (context.applicationContext as? SlitherApplication)?.interstitialAdManager
+
     val navController = rememberNavController()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val leaderboard by viewModel.leaderboard.collectAsStateWithLifecycle()
@@ -162,6 +189,34 @@ fun SlitherAppShell(viewModel: SlitherViewModel) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val isInArena = currentDestination?.route?.startsWith("arena/") == true
+
+    var showingAdBreakNotice by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showingAdBreakNotice) {
+        if (showingAdBreakNotice) {
+            delay(1_100L)
+            showingAdBreakNotice = false
+            if (interstitialAdManager != null) {
+                interstitialAdManager.showLoadedAd(activity) {
+                    viewModel.restartCurrentSession()
+                }
+            } else {
+                viewModel.restartCurrentSession()
+            }
+        }
+    }
+
+    val onReplayFromArena: () -> Unit = {
+        if (
+            gameState.status == GameStatus.GAME_OVER &&
+            interstitialAdManager != null &&
+            interstitialAdManager.recordRunAndCheckEligibility(activity)
+        ) {
+            showingAdBreakNotice = true
+        } else {
+            viewModel.restartCurrentSession()
+        }
+    }
 
     val navigateToTopTab: (String) -> Unit = { route ->
         navController.navigate(route) {
@@ -185,28 +240,31 @@ fun SlitherAppShell(viewModel: SlitherViewModel) {
             contentWindowInsets = WindowInsets.safeDrawing,
             bottomBar = {
                 if (!isInArena && !useRail) {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.background
-                    ) {
-                        TopNavItems.forEach { item ->
-                            val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { navigateToTopTab(item.route) },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = item.label
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = item.label,
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                },
-                                modifier = Modifier.testTag(item.testTag)
-                            )
+                    Column {
+                        BannerAdBar()
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.background
+                        ) {
+                            TopNavItems.forEach { item ->
+                                val selected = currentDestination?.hierarchy?.any { it.route == item.route } == true
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { navigateToTopTab(item.route) },
+                                    icon = {
+                                        Icon(
+                                            imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                            contentDescription = item.label
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = item.label,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    },
+                                    modifier = Modifier.testTag(item.testTag)
+                                )
+                            }
                         }
                     }
                 }
@@ -242,78 +300,133 @@ fun SlitherAppShell(viewModel: SlitherViewModel) {
                     }
                 }
 
-                NavHost(
-                    navController = navController,
-                    startDestination = SlitherRoutes.HOME,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    composable(SlitherRoutes.HOME) {
-                        HomeScreen(
-                            settings = settings,
-                            bestScore = bestScore,
-                            isKeystoreSecured = viewModel.isKeystoreSecured,
-                            onLaunchMode = launchGameMode,
-                            onOpenSkins = { navigateToTopTab(SlitherRoutes.SKINS) },
-                            onOpenLeaderboard = { navigateToTopTab(SlitherRoutes.LEADERBOARD) }
-                        )
-                    }
-
-                    composable(
-                        route = SlitherRoutes.ARENA_PATTERN,
-                        arguments = listOf(navArgument("mode") { type = NavType.StringType })
+                Column(modifier = Modifier.weight(1f).fillMaxSize()) {
+                    NavHost(
+                        navController = navController,
+                        startDestination = SlitherRoutes.HOME,
+                        modifier = Modifier.weight(1f)
                     ) {
-                        GameArenaScreen(
-                            gameState = gameState,
-                            tickProgress = tickProgress,
-                            settings = settings,
-                            bestScore = bestScore,
-                            onStartGame = viewModel::startGame,
-                            onDirectionInput = viewModel::onDirectionInput,
-                            onPause = viewModel::pauseGame,
-                            onResume = viewModel::resumeGame,
-                            onRestart = viewModel::restartCurrentSession,
-                            onExitToHub = {
-                                viewModel.stopGameLoop()
-                                navController.popBackStack()
-                            },
-                            onOpenLeaderboard = {
-                                viewModel.stopGameLoop()
-                                navController.popBackStack()
-                                navigateToTopTab(SlitherRoutes.LEADERBOARD)
-                            },
-                            onChangePracticeSpeed = viewModel::setPracticeSpeed
-                        )
+                        composable(SlitherRoutes.HOME) {
+                            HomeScreen(
+                                settings = settings,
+                                bestScore = bestScore,
+                                isKeystoreSecured = viewModel.isKeystoreSecured,
+                                onLaunchMode = launchGameMode,
+                                onOpenSkins = { navigateToTopTab(SlitherRoutes.SKINS) },
+                                onOpenLeaderboard = { navigateToTopTab(SlitherRoutes.LEADERBOARD) }
+                            )
+                        }
+
+                        composable(
+                            route = SlitherRoutes.ARENA_PATTERN,
+                            arguments = listOf(navArgument("mode") { type = NavType.StringType })
+                        ) {
+                            GameArenaScreen(
+                                gameState = gameState,
+                                tickProgress = tickProgress,
+                                settings = settings,
+                                bestScore = bestScore,
+                                onStartGame = viewModel::startGame,
+                                onDirectionInput = viewModel::onDirectionInput,
+                                onPause = viewModel::pauseGame,
+                                onResume = viewModel::resumeGame,
+                                onRestart = onReplayFromArena,
+                                onExitToHub = {
+                                    viewModel.stopGameLoop()
+                                    navController.popBackStack()
+                                },
+                                onOpenLeaderboard = {
+                                    viewModel.stopGameLoop()
+                                    navController.popBackStack()
+                                    navigateToTopTab(SlitherRoutes.LEADERBOARD)
+                                },
+                                onChangePracticeSpeed = viewModel::setPracticeSpeed
+                            )
+                        }
+
+                        composable(SlitherRoutes.LEADERBOARD) {
+                            LeaderboardScreen(entries = leaderboard)
+                        }
+
+                        composable(SlitherRoutes.SKINS) {
+                            SkinsScreen(
+                                settings = settings,
+                                bestScore = bestScore,
+                                onSelectSkin = viewModel::selectSkin
+                            )
+                        }
+
+                        composable(SlitherRoutes.SETTINGS) {
+                            SettingsScreen(
+                                settings = settings,
+                                isKeystoreSecured = viewModel.isKeystoreSecured,
+                                isOfflineOnlyEnforced = viewModel.isOfflineOnlyEnforced,
+                                onUpdateAlias = viewModel::updatePlayerAlias,
+                                onSetHaptics = viewModel::setHapticsEnabled,
+                                onSetSound = viewModel::setSoundEnabled,
+                                onSetControlScheme = viewModel::setControlScheme,
+                                onSetGridSize = viewModel::setGridSize,
+                                onSetPracticeNoSelfCrash = viewModel::setPracticeNoSelfCrash,
+                                onSetCrtScanlines = viewModel::setCrtScanlinesEnabled,
+                                onSetHighContrast = viewModel::setHighContrastEnabled,
+                                onSetReducedMotion = viewModel::setReducedMotionEnabled,
+                                onSetLargeControls = viewModel::setLargeControlsEnabled,
+                                onSetColorblindPatterns = viewModel::setColorblindPatternsEnabled,
+                                onClearVault = viewModel::clearPersonalVault
+                            )
+                        }
                     }
 
-                    composable(SlitherRoutes.LEADERBOARD) {
-                        LeaderboardScreen(entries = leaderboard)
+                    if (useRail && !isInArena) {
+                        BannerAdBar()
                     }
+                }
+            }
+        }
 
-                    composable(SlitherRoutes.SKINS) {
-                        SkinsScreen(
-                            settings = settings,
-                            bestScore = bestScore,
-                            onSelectSkin = viewModel::selectSkin
-                        )
-                    }
-
-                    composable(SlitherRoutes.SETTINGS) {
-                        SettingsScreen(
-                            settings = settings,
-                            isKeystoreSecured = viewModel.isKeystoreSecured,
-                            isOfflineOnlyEnforced = viewModel.isOfflineOnlyEnforced,
-                            onUpdateAlias = viewModel::updatePlayerAlias,
-                            onSetHaptics = viewModel::setHapticsEnabled,
-                            onSetSound = viewModel::setSoundEnabled,
-                            onSetControlScheme = viewModel::setControlScheme,
-                            onSetGridSize = viewModel::setGridSize,
-                            onSetPracticeNoSelfCrash = viewModel::setPracticeNoSelfCrash,
-                            onSetCrtScanlines = viewModel::setCrtScanlinesEnabled,
-                            onSetHighContrast = viewModel::setHighContrastEnabled,
-                            onSetReducedMotion = viewModel::setReducedMotionEnabled,
-                            onSetLargeControls = viewModel::setLargeControlsEnabled,
-                            onSetColorblindPatterns = viewModel::setColorblindPatternsEnabled,
-                            onClearVault = viewModel::clearPersonalVault
+        if (showingAdBreakNotice) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xD90F172A))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {}
+                    )
+                    .testTag("ad_break_notice_overlay"),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFFF8FAFC),
+                    border = BorderStroke(2.dp, Color(0xFF64748B)),
+                    modifier = Modifier
+                        .padding(24.dp)
+                        .widthIn(max = 320.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = Color(0xFFB45309)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.ad_section_header),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.ad_break_notice),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFF1E293B),
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
